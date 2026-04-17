@@ -1,0 +1,27 @@
+{
+  "name": "my-todo-app-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "npm run db:migrate && nodemon src/index.js",
+    "start": "npm run db:migrate && node src/index.js",
+    "db:migrate": "node ./scripts/migrate.js up",
+    "db:rollback": "node ./scripts/migrate.js down 1",
+    "db:seed": "node ./scripts/seed.js",
+    "db:reset": "node ./scripts/reset.js && npm run db:migrate",
+    "db:setup": "npm run db:migrate && npm run db:seed"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "node-pg-migrate": "^8.0.4",
+    "pg": "^8.20.0",
+    "my-todo-app": "file:.."
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}
