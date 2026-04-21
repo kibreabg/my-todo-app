@@ -16,14 +16,14 @@ class TodoRepository {
     title: 'title',
   }
 
-  async list({ status = 'all', search = '', sort = 'createdAt', order = 'desc' } = {}) {
+  async list(userId, { status = 'all', search = '', sort = 'createdAt', order = 'desc' } = {}) {
     const normalizedStatus = this.#normalizeStatus(status)
     const normalizedSort = this.#normalizeSort(sort)
     const normalizedOrder = this.#normalizeOrder(order)
     const normalizedSearch = typeof search === 'string' ? search.trim().toLowerCase() : ''
 
-    const clauses = []
-    const parameters = []
+    const clauses = ['user_id = $1']
+    const parameters = [userId]
 
     if (normalizedStatus === 'active') {
       clauses.push('completed = false')
@@ -53,14 +53,14 @@ class TodoRepository {
     return result.rows.map(mapTodoRow)
   }
 
-  async getById(id) {
+  async getById(userId, id) {
     const result = await query(
       `
         SELECT id, title, completed, created_at, updated_at
         FROM todos
-        WHERE id = $1
+        WHERE user_id = $1 AND id = $2
       `,
-      [id],
+      [userId, id],
     )
 
     const row = result.rows[0]
@@ -68,23 +68,23 @@ class TodoRepository {
     return row ? mapTodoRow(row) : null
   }
 
-  async create(input) {
+  async create(userId, input) {
     const title = this.#validateTitle(input?.title)
     const now = new Date().toISOString()
     const result = await query(
       `
-        INSERT INTO todos (id, title, completed, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO todos (id, user_id, title, completed, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING id, title, completed, created_at, updated_at
       `,
-      [randomUUID(), title, false, now, now],
+      [randomUUID(), userId, title, false, now, now],
     )
 
     return mapTodoRow(result.rows[0])
   }
 
-  async update(id, input) {
-    const existingTodo = await this.#findByIdOrThrow(id)
+  async update(userId, id, input) {
+    const existingTodo = await this.#findByIdOrThrow(userId, id)
     const nextTitle = input.title === undefined ? existingTodo.title : this.#validateTitle(input.title)
     const nextCompleted =
       input.completed === undefined ? existingTodo.completed : this.#validateCompleted(input.completed)
@@ -95,23 +95,23 @@ class TodoRepository {
       `
         UPDATE todos
         SET title = $1, completed = $2, updated_at = $3
-        WHERE id = $4
+        WHERE user_id = $4 AND id = $5
         RETURNING id, title, completed, created_at, updated_at
       `,
-      [nextTitle, nextCompleted, updatedAt, id],
+      [nextTitle, nextCompleted, updatedAt, userId, id],
     )
 
     return mapTodoRow(result.rows[0])
   }
 
-  async delete(id) {
+  async delete(userId, id) {
     const result = await query(
       `
         DELETE FROM todos
-        WHERE id = $1
+        WHERE user_id = $1 AND id = $2
         RETURNING id, title, completed, created_at, updated_at
       `,
-      [id],
+      [userId, id],
     )
 
     if (result.rowCount === 0) {
@@ -121,7 +121,7 @@ class TodoRepository {
     return mapTodoRow(result.rows[0])
   }
 
-  async toggleAll(completed) {
+  async toggleAll(userId, completed) {
     const nextCompleted = this.#validateCompleted(completed)
     const updatedAt = new Date().toISOString()
 
@@ -129,23 +129,24 @@ class TodoRepository {
       `
         UPDATE todos
         SET completed = $1, updated_at = $2
-        WHERE completed IS DISTINCT FROM $1
+        WHERE user_id = $3 AND completed IS DISTINCT FROM $1
       `,
-      [nextCompleted, updatedAt],
+      [nextCompleted, updatedAt, userId],
     )
 
     return {
-      todos: await this.list(),
+      todos: await this.list(userId),
       updatedCount: result.rowCount,
     }
   }
 
-  async clearCompleted() {
+  async clearCompleted(userId) {
     const result = await query(
       `
         DELETE FROM todos
-        WHERE completed = true
+        WHERE user_id = $1 AND completed = true
       `,
+      [userId],
     )
 
     return {
@@ -153,14 +154,16 @@ class TodoRepository {
     }
   }
 
-  async getStats() {
+  async getStats(userId) {
     const result = await query(
       `
         SELECT
           COUNT(*)::int AS total,
           COUNT(*) FILTER (WHERE completed = true)::int AS completed
         FROM todos
+        WHERE user_id = $1
       `,
+      [userId],
     )
 
     const row = result.rows[0]
@@ -175,8 +178,8 @@ class TodoRepository {
     }
   }
 
-  async #findByIdOrThrow(id) {
-    const todo = await this.getById(id)
+  async #findByIdOrThrow(userId, id) {
+    const todo = await this.getById(userId, id)
 
     if (!todo) {
       throw createHttpError(404, 'Todo not found.')

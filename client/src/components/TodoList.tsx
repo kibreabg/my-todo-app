@@ -1,4 +1,5 @@
 import type { Todo } from '../types/todo'
+import { Alert, Box, Button, Paper, Skeleton, Stack } from '@mui/material'
 import { EmptyState } from './EmptyState'
 import { TodoItem } from './TodoItem'
 
@@ -29,23 +30,36 @@ export function TodoList({
 }: TodoListProps) {
   if (isLoading) {
     return (
-      <section className="panel grid min-h-[280px] place-items-center p-6 text-center" aria-live="polite">
-        <div className="h-[82px] w-full animate-shimmer rounded-[24px] bg-[linear-gradient(90deg,var(--surface),var(--surface-strong),var(--surface))] bg-[length:200%_100%]" />
-        <div className="h-[82px] w-full animate-shimmer rounded-[24px] bg-[linear-gradient(90deg,var(--surface),var(--surface-strong),var(--surface))] bg-[length:200%_100%]" />
-        <div className="h-[82px] w-full animate-shimmer rounded-[24px] bg-[linear-gradient(90deg,var(--surface),var(--surface-strong),var(--surface))] bg-[length:200%_100%]" />
-      </section>
+      <Paper component="section" sx={{ minHeight: 280, borderRadius: '28px', p: 3 }} aria-live="polite">
+        <Stack spacing={2}>
+          <Skeleton variant="rounded" height={82} sx={{ borderRadius: '24px' }} />
+          <Skeleton variant="rounded" height={82} sx={{ borderRadius: '24px' }} />
+          <Skeleton variant="rounded" height={82} sx={{ borderRadius: '24px' }} />
+        </Stack>
+      </Paper>
     )
   }
 
   if (error) {
     return (
-      <section className="panel grid min-h-[280px] place-items-center p-6 text-center" aria-live="polite">
-        <p className="eyebrow">Request failed</p>
-        <h3>{error}</h3>
-        <button className="btn btn-primary" type="button" onClick={onResetView}>
+      <Paper component="section" sx={{ minHeight: 280, borderRadius: '28px', p: 3 }} aria-live="polite">
+        <Stack
+          spacing={2}
+          sx={{
+            height: '100%',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+          }}
+        >
+          <Alert severity="error" sx={{ width: '100%', maxWidth: 640 }}>
+            {error}
+          </Alert>
+          <Button variant="contained" type="button" onClick={onResetView}>
           Reset view
-        </button>
-      </section>
+          </Button>
+        </Stack>
+      </Paper>
     )
   }
 
@@ -54,8 +68,8 @@ export function TodoList({
   }
 
   return (
-    <section className="panel overflow-hidden p-6">
-      <ul className="grid list-none gap-3.5 p-0">
+    <Paper component="section" sx={{ borderRadius: '28px', p: 3, overflow: 'hidden' }}>
+      <Box component="ul" sx={{ display: 'grid', listStyle: 'none', gap: 1.75, p: 0, m: 0 }}>
         {todos.map((todo) => (
           <TodoItem
             key={todo.id}
@@ -66,7 +80,7 @@ export function TodoList({
             onRename={onRename}
           />
         ))}
-      </ul>
-    </section>
+      </Box>
+    </Paper>
   )
 }

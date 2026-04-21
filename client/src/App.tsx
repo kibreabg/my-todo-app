@@ -1,4 +1,18 @@
 import { startTransition, useDeferredValue, useEffect, useState } from 'react'
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material'
+import { AuthCard } from './components/AuthCard'
 import { TodoComposer } from './components/TodoComposer'
 import { TodoControls } from './components/TodoControls'
 import { TodoList } from './components/TodoList'
@@ -9,12 +23,25 @@ import {
   deleteTodo,
   fetchTodoStats,
   fetchTodos,
+  initializeAuthSession,
+  loginUser,
+  logoutUser,
+  registerUser,
   toggleAllTodos,
   updateTodo,
 } from './lib/todo-api'
-import type { Todo, TodoFilterStatus, TodoSortField, TodoSortOrder, TodoStats } from './types/todo'
+import type { AuthUser, Todo, TodoFilterStatus, TodoSortField, TodoSortOrder, TodoStats } from './types/todo'
 
 function App() {
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [isAuthBootstrapping, setIsAuthBootstrapping] = useState(true)
+  const [isAuthSubmitting, setIsAuthSubmitting] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
   const [todos, setTodos] = useState<Todo[]>([])
   const [stats, setStats] = useState<TodoStats>({ total: 0, active: 0, completed: 0 })
   const [status, setStatus] = useState<TodoFilterStatus>('all')
@@ -29,6 +56,17 @@ function App() {
 
   const deferredSearch = useDeferredValue(search)
   const allCompleted = stats.total > 0 && stats.completed === stats.total
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const currentUser = await initializeAuthSession()
+        setUser(currentUser)
+      } finally {
+        setIsAuthBootstrapping(false)
+      }
+    })()
+  }, [])
 
   async function loadDashboard(options?: {
     showLoader?: boolean
@@ -80,6 +118,13 @@ function App() {
   }
 
   useEffect(() => {
+    if (!user) {
+      setTodos([])
+      setStats({ total: 0, active: 0, completed: 0 })
+      setIsLoading(false)
+      return
+    }
+
     void loadDashboard({
       showLoader: true,
       status,
@@ -87,7 +132,52 @@ function App() {
       sort,
       order,
     })
-  }, [status, deferredSearch, sort, order])
+  }, [user, status, deferredSearch, sort, order])
+
+  async function handleAuthenticate() {
+    setIsAuthSubmitting(true)
+    setAuthError(null)
+
+    try {
+      const nextUser =
+        authMode === 'login'
+          ? await loginUser({ email, password })
+          : await registerUser({
+              email,
+              password,
+              displayName: displayName || undefined,
+            })
+
+      setUser(nextUser)
+      setPassword('')
+      setDisplayName('')
+      setError(null)
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Authentication failed.'
+      setAuthError(message)
+    } finally {
+      setIsAuthSubmitting(false)
+    }
+  }
+
+  async function handleLogout() {
+    setIsAuthSubmitting(true)
+
+    try {
+      await logoutUser()
+      setUser(null)
+      setTodos([])
+      setStats({ total: 0, active: 0, completed: 0 })
+      setError(null)
+      setAuthError(null)
+      setIsLogoutDialogOpen(false)
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Unable to logout.'
+      setAuthError(message)
+    } finally {
+      setIsAuthSubmitting(false)
+    }
+  }
 
   async function handleCreate(title: string) {
     setIsSubmitting(true)
@@ -182,19 +272,87 @@ function App() {
     })
   }
 
+  if (isAuthBootstrapping) {
+    return (
+      <Box component="main" sx={{ minHeight: '80vh', display: 'grid', placeItems: 'center' }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          <CircularProgress size={20} />
+          <Typography>Restoring session...</Typography>
+        </Stack>
+      </Box>
+    )
+  }
+
+  if (!user) {
+    return (
+      <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
+        <AuthCard
+          mode={authMode}
+          email={email}
+          password={password}
+          displayName={displayName}
+          isSubmitting={isAuthSubmitting}
+          error={authError}
+          onModeChange={(mode) => {
+            setAuthMode(mode)
+            setAuthError(null)
+          }}
+          onEmailChange={setEmail}
+          onPasswordChange={setPassword}
+          onDisplayNameChange={setDisplayName}
+          onSubmit={handleAuthenticate}
+          onUseDemoCredentials={() => {
+            setAuthMode('login')
+            setEmail('demo@example.com')
+            setPassword('password123')
+            setAuthError(null)
+          }}
+        />
+      </Box>
+    )
+  }
+
   return (
-    <main className="grid gap-6 p-5 md:p-10">
-      <section className="panel grid items-end gap-6 md:grid-cols-[1.1fr_0.9fr]">
-        <div>
-          <p className="eyebrow">Modern classic</p>
-          <h1>Todo flow for real work, not demo counters.</h1>
-          <p className="max-w-[62ch] text-[1.05rem]">
-            Built on the Express API you just created. Add, search, sort, edit, complete, bulk update,
+    <Box component="main" sx={{ display: 'grid', gap: 3, p: { xs: 2, md: 5 } }}>
+      <Paper
+        component="section"
+        sx={{
+          borderRadius: '28px',
+          p: 3,
+          display: 'grid',
+          gap: 3,
+          alignItems: 'end',
+          gridTemplateColumns: { xs: '1fr', md: '1.1fr 0.9fr' },
+          backgroundColor: 'rgba(255, 249, 240, 0.74)',
+        }}
+      >
+        <Box>
+          <Typography variant="overline" sx={{ letterSpacing: '0.2em', color: 'text.secondary' }}>
+            My Todo App
+          </Typography>
+          <Typography sx={{ mt: 0.5, fontSize: '0.85rem', color: 'text.secondary' }}>
+            Signed in as {user.displayName || user.email}
+          </Typography>
+          <Typography variant="h1" sx={{ mt: 1, mb: 2, fontSize: { xs: '2.8rem', md: '5.2rem' } }}>
+            Todo flow for real work.
+          </Typography>
+          <Typography sx={{ maxWidth: '62ch', fontSize: '1.05rem' }}>
+            Built on Express API. Add, search, sort, edit, complete, bulk update,
             and clear finished work from one screen.
-          </p>
-        </div>
+          </Typography>
+          <Button
+            sx={{ mt: 2 }}
+            variant="outlined"
+            onClick={() => {
+              setIsLogoutDialogOpen(true)
+            }}
+            disabled={isAuthSubmitting}
+          >
+            Sign out
+          </Button>
+        </Box>
         <TodoSummary stats={stats} isRefreshing={isRefreshing} />
-      </section>
+      </Paper>
 
       <TodoComposer
         isSubmitting={isSubmitting}
@@ -229,7 +387,43 @@ function App() {
         onDelete={handleDelete}
         onRename={handleRename}
       />
-    </main>
+
+      <Dialog
+        open={isLogoutDialogOpen}
+        onClose={() => {
+          if (!isAuthSubmitting) {
+            setIsLogoutDialogOpen(false)
+          }
+        }}
+      >
+        <DialogTitle>Sign out now?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            This ends your current authenticated session on this browser and clears the refresh cookie.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => {
+              setIsLogoutDialogOpen(false)
+            }}
+            disabled={isAuthSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => {
+              void handleLogout()
+            }}
+            disabled={isAuthSubmitting}
+          >
+            {isAuthSubmitting ? 'Signing out...' : 'Sign out'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   )
 }
 

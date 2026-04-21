@@ -1,8 +1,11 @@
 import express from 'express'
 import cors from 'cors'
+import cookieParser from 'cookie-parser'
 import dotenv from 'dotenv'
 import todoRouter from './routes/todo.routes.js'
+import authRouter from './routes/auth.routes.js'
 import { closeDatabase, initializeDatabase } from './db/database.js'
+import { authenticateAccessToken } from './middleware/authenticate.js'
 import { notFoundHandler } from './middleware/not-found.js'
 import { errorHandler } from './middleware/error-handler.js'
 
@@ -12,8 +15,18 @@ async function startServer() {
   const databaseLabel = await initializeDatabase()
   const app = express()
   const port = Number(process.env.PORT) || 5000
+  const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
 
-  app.use(cors())
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      credentials: true,
+    }),
+  )
+  app.use(cookieParser())
   app.use(express.json())
 
   app.get('/api/health', (_req, res) => {
@@ -24,7 +37,8 @@ async function startServer() {
     })
   })
 
-  app.use('/api/todos', todoRouter)
+  app.use('/api/auth', authRouter)
+  app.use('/api/todos', authenticateAccessToken, todoRouter)
 
   app.use(notFoundHandler)
   app.use(errorHandler)
@@ -51,9 +65,11 @@ async function startServer() {
   })
 }
 
-startServer().catch(async (error) => {
+try {
+  await startServer()
+} catch (error) {
   console.error('Failed to start server.')
   console.error(error)
   await closeDatabase()
   process.exit(1)
-})
+}

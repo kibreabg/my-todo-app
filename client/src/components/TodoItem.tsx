@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { SyntheticEvent } from 'react'
+import { Box, Button, Card, CardContent, Checkbox, Stack, TextField, Typography } from '@mui/material'
 import type { Todo } from '../types/todo'
 
 interface TodoItemProps {
@@ -42,78 +43,87 @@ export function TodoItem({ todo, isPending, onToggle, onDelete, onRename }: Read
   }
 
   return (
-    <li
-      className={
-        todo.completed
-          ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-3.5 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-[18px] opacity-70'
-          : 'grid grid-cols-[auto_minmax(0,1fr)] gap-3.5 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-[18px]'
-      }
+    <Card
+      component="li"
+      variant="outlined"
+      sx={{
+        borderRadius: '24px',
+        bgcolor: 'rgba(255, 255, 255, 0.72)',
+        opacity: todo.completed ? 0.7 : 1,
+      }}
     >
-      <label className="relative inline-flex h-7 w-7">
-        <input
-          className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
-          type="checkbox"
+      <CardContent sx={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 1.75 }}>
+        <Checkbox
           checked={todo.completed}
           disabled={isPending}
           aria-label={`Mark ${todo.title} as ${todo.completed ? 'active' : 'completed'}`}
-          onChange={(event) => void onToggle(todo.id, event.target.checked)}
+          onChange={(event) => {
+            void onToggle(todo.id, event.target.checked)
+          }}
+          sx={{ alignSelf: 'start' }}
         />
-        <span className="h-7 w-7 rounded-full border-2 border-[var(--border-strong)] bg-[var(--bg)] transition peer-checked:border-[var(--accent)] peer-checked:bg-[radial-gradient(circle_at_center,var(--accent)_0_48%,transparent_49%)]" />
-      </label>
 
-      <div className="grid gap-3.5">
+        <Stack spacing={1.75}>
         {isEditing ? (
-          <form className="grid gap-3" onSubmit={handleSubmit}>
-            <input
-              className="field"
+          <Box component="form" sx={{ display: 'grid', gap: 1.5 }} onSubmit={handleSubmit}>
+            <TextField
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               aria-label="Edit todo title"
               placeholder="Rename task"
-              maxLength={200}
+              slotProps={{ htmlInput: { maxLength: 200 } }}
               autoFocus
               disabled={isPending}
+              fullWidth
             />
-            <div className="flex flex-wrap gap-2.5">
-              <button className="btn btn-primary" type="submit" disabled={isPending}>
+            <Stack direction="row" spacing={1.25} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Button variant="contained" type="submit" disabled={isPending}>
                 Save
-              </button>
-              <button className="btn btn-ghost" type="button" onClick={handleCancel}>
+              </Button>
+              <Button variant="outlined" type="button" onClick={handleCancel}>
                 Cancel
-              </button>
-            </div>
-          </form>
+              </Button>
+            </Stack>
+          </Box>
         ) : (
           <>
-            <div className="grid gap-2">
-              <h3
-                className={
-                  todo.completed
-                    ? 'font-[var(--sans)] text-[1.1rem] font-extrabold text-[var(--text-h)] line-through'
-                    : 'font-[var(--sans)] text-[1.1rem] font-extrabold text-[var(--text-h)]'
-                }
+            <Stack spacing={1}>
+              <Typography
+                variant="h3"
+                sx={{
+                  fontFamily: 'Manrope, Segoe UI, sans-serif',
+                  fontSize: '1.1rem',
+                  fontWeight: 800,
+                  textDecoration: todo.completed ? 'line-through' : 'none',
+                }}
               >
                 {todo.title}
-              </h3>
-              <p className="text-[0.92rem] text-[var(--text-muted)]">Updated {formatDate(todo.updatedAt)}</p>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              <button className="btn btn-ghost" type="button" onClick={() => setIsEditing(true)}>
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Updated {formatDate(todo.updatedAt)}
+              </Typography>
+            </Stack>
+            <Stack direction="row" spacing={1.25} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Button variant="outlined" type="button" onClick={() => setIsEditing(true)}>
                 Edit
-              </button>
-              <button
-                className="btn btn-ghost text-[var(--danger)]"
+              </Button>
+              <Button
+                variant="outlined"
+                color="error"
                 type="button"
-                onClick={() => void onDelete(todo.id)}
+                onClick={() => {
+                  void onDelete(todo.id)
+                }}
                 disabled={isPending}
               >
                 Delete
-              </button>
-            </div>
+              </Button>
+            </Stack>
           </>
         )}
-      </div>
-    </li>
+        </Stack>
+      </CardContent>
+    </Card>
   )
 }

@@ -1,3 +1,5 @@
+import { Button, Paper, Stack, Typography } from '@mui/material'
+
 interface EmptyStateProps {
   hasSearch: boolean
   hasCompleted: boolean
@@ -12,12 +14,26 @@ export function EmptyState({ hasSearch, hasCompleted, onResetView }: EmptyStateP
       : 'Your list is clear. Add the next task to get started.'
 
   return (
-    <div className="panel grid min-h-[280px] place-items-center p-6 text-center">
-      <p className="eyebrow">No visible tasks</p>
-      <h3>{message}</h3>
-      <button className="btn btn-ghost" type="button" onClick={onResetView}>
-        Reset filters
-      </button>
-    </div>
+    <Paper sx={{ minHeight: 280, borderRadius: '28px', p: 3 }}>
+      <Stack
+        spacing={1.5}
+        sx={{
+          height: '100%',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+        }}
+      >
+        <Typography variant="overline" sx={{ letterSpacing: '0.2em', color: 'text.secondary' }}>
+          No visible tasks
+        </Typography>
+        <Typography variant="h3" sx={{ fontSize: '1.7rem' }}>
+          {message}
+        </Typography>
+        <Button variant="outlined" type="button" onClick={onResetView}>
+          Reset filters
+        </Button>
+      </Stack>
+    </Paper>
   )
 }

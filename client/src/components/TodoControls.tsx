@@ -1,4 +1,17 @@
 import type { TodoFilterStatus, TodoSortField, TodoSortOrder } from '../types/todo'
+import {
+  Box,
+  Button,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from '@mui/material'
 
 interface TodoControlsProps {
   status: TodoFilterStatus
@@ -32,58 +45,87 @@ export function TodoControls({
   onClearCompleted,
 }: TodoControlsProps) {
   return (
-    <section className="panel grid gap-[18px] p-6">
-      <div className="flex flex-wrap gap-2.5" aria-label="Filter todos by status">
+    <Paper component="section" sx={{ borderRadius: '28px', p: 3 }}>
+      <Stack spacing={2.5}>
+        <ToggleButtonGroup
+          exclusive
+          value={status}
+          aria-label="Filter todos by status"
+          onChange={(_event, value: TodoFilterStatus | null) => {
+            if (value) {
+              onStatusChange(value)
+            }
+          }}
+          sx={{ flexWrap: 'wrap', gap: 1 }}
+        >
         {filters.map((filter) => (
-          <button
+          <ToggleButton
             key={filter.value}
-            type="button"
-            className={filter.value === status ? 'chip chip-active' : 'chip'}
-            onClick={() => onStatusChange(filter.value)}
+            value={filter.value}
+            aria-label={filter.label}
           >
             {filter.label}
-          </button>
+          </ToggleButton>
         ))}
-      </div>
+        </ToggleButtonGroup>
 
-      <label>
-        <span className="sr-only">Search todos</span>
-        <input
-          className="field"
+        <TextField
+          label="Search todos"
           type="search"
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Search by title"
+          fullWidth
         />
-      </label>
 
-      <div className="grid items-end gap-4 md:grid-cols-3">
-        <label className="grid gap-2">
-          <span className="text-sm text-[var(--text-muted)]">Sort</span>
-          <select className="field" value={sort} onChange={(event) => onSortChange(event.target.value as TodoSortField)}>
-            <option value="createdAt">Created</option>
-            <option value="updatedAt">Updated</option>
-            <option value="title">Title</option>
-          </select>
-        </label>
-
-        <label className="grid gap-2">
-          <span className="text-sm text-[var(--text-muted)]">Order</span>
-          <select className="field" value={order} onChange={(event) => onOrderChange(event.target.value as TodoSortOrder)}>
-            <option value="desc">Newest first</option>
-            <option value="asc">Oldest first</option>
-          </select>
-        </label>
-
-        <button
-          className="btn btn-ghost text-[var(--danger)]"
-          type="button"
-          onClick={() => void onClearCompleted()}
-          disabled={!canClearCompleted}
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 2,
+            alignItems: 'end',
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr auto' },
+          }}
         >
-          Clear completed
-        </button>
-      </div>
-    </section>
+          <FormControl fullWidth>
+            <InputLabel id="todo-sort-label">Sort</InputLabel>
+            <Select
+              labelId="todo-sort-label"
+              label="Sort"
+              value={sort}
+              onChange={(event) => onSortChange(event.target.value as TodoSortField)}
+            >
+              <MenuItem value="createdAt">Created</MenuItem>
+              <MenuItem value="updatedAt">Updated</MenuItem>
+              <MenuItem value="title">Title</MenuItem>
+            </Select>
+          </FormControl>
+
+          <FormControl fullWidth>
+            <InputLabel id="todo-order-label">Order</InputLabel>
+            <Select
+              labelId="todo-order-label"
+              label="Order"
+              value={order}
+              onChange={(event) => onOrderChange(event.target.value as TodoSortOrder)}
+            >
+              <MenuItem value="desc">Newest first</MenuItem>
+              <MenuItem value="asc">Oldest first</MenuItem>
+            </Select>
+          </FormControl>
+
+          <Button
+            variant="outlined"
+            color="error"
+            type="button"
+            onClick={() => {
+              void onClearCompleted()
+            }}
+            disabled={!canClearCompleted}
+          >
+            Clear completed
+          </Button>
+        </Box>
+      </Stack>
+    </Paper>
   )
 }

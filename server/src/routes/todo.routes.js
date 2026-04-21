@@ -17,8 +17,6 @@ todoRouter.get('/stats', getTodoStats)
 todoRouter.post('/', createTodo)
 todoRouter.patch('/toggle-all', toggleAllTodos)
 todoRouter.delete('/completed', clearCompletedTodos)
-todoRouter.get('/:id', getTodo)
-todoRouter.patch('/:id', updateTodo)
-todoRouter.delete('/:id', deleteTodo)
+todoRouter.route('/:id').get(getTodo).patch(updateTodo).delete(deleteTodo)
 
 export default todoRouter
